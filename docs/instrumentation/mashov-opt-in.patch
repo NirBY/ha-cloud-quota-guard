@@ -1,0 +1,38 @@
+--- a/custom_components/mashov/mashov_client.py
++++ b/custom_components/mashov/mashov_client.py
+@@ -521,6 +521,13 @@
+         if isinstance(err, MashovPasswordChangeRequiredError):
+             raise MashovPasswordChangeRequiredError(str(err), err.login_url)
+         raise MashovAuthError(str(err))
++
++    @property
++    def quota_guard_sessions(self):
++        """Opt in only this client's owned session to request counting."""
++        if self._session is None or self._session.closed:
++            return ()
++        return (self._session,)
+ 
+     async def async_open_session(self) -> None:
+         """Create the aiohttp session if missing or closed (e.g. after a reload)."""
+--- a/custom_components/mashov/__init__.py
++++ b/custom_components/mashov/__init__.py
+@@ -678,6 +678,7 @@
+     )
+ 
+     coordinator = MashovCoordinator(hass, client, entry)
++    entry.runtime_data = coordinator
+ 
+     for key in enabled_data(entry.options):
+         ir.async_delete_issue(hass, DOMAIN, _closed_issue_id(entry.entry_id, key))
+@@ -1363,6 +1364,11 @@
+     UpdateFailed; HA then keeps the previous data but last_update_success is False,
+     which entities also report as stale.
+     """
++
++    @property
++    def quota_guard_sessions(self):
++        """Expose only the client-owned sessions through the public opt-in API."""
++        return self.client.quota_guard_sessions
+ 
+     def __init__(self, hass: HomeAssistant, client: MashovClient, entry: ConfigEntry):
+         super().__init__(

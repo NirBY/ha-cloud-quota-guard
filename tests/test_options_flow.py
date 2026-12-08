@@ -54,6 +54,18 @@ def load_flow():
 
 
 class OptionsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_disconnect_source_form_rejects_other_source_ids(self):
+        self.manager.data["metrics"] = {"example": {"config": self.input}}
+        self.manager.remove_source = AsyncMock()
+        form = await self.flow.async_step_remove_source()
+        self.assertEqual(form["step_id"], "remove_source")
+        result = await self.flow.async_step_remove_source({"source_id": "missing"})
+        self.assertEqual(result["errors"], {"base": "invalid_source"})
+        self.manager.remove_source.assert_not_awaited()
+        result = await self.flow.async_step_remove_source({"source_id": "example"})
+        self.assertEqual(result["type"], "create_entry")
+        self.manager.remove_source.assert_awaited_once_with("example")
+
     async def asyncSetUp(self):
         self.flow = load_flow().OptionsFlow()
         self.manager = types.SimpleNamespace(

@@ -8,7 +8,7 @@ import types
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock, patch
 
 
 def module(name):
@@ -68,9 +68,74 @@ spec.loader.exec_module(guard)
 
 
 class RuntimeTests(unittest.IsolatedAsyncioTestCase):
-    async def test_successful_empty_report_is_not_zero_quota_or_cutoff(self):
-        from unittest.mock import Mock
+    async def test_disconnect_source_preserves_history_and_rejects_managed_sources(
+        self,
+    ):
+        metric = self.g.data["metrics"]["test"]
+        metric["points"] = [{"used": 7}]
+        metric["config"]["automatic_counter"] = True
+        with self.assertRaises(guard.vol.Invalid):
+            await self.g.remove_source("test")
+        metric["config"].pop("automatic_counter")
+        metric["config"]["provider_id"] = "own"
+        with self.assertRaises(guard.vol.Invalid):
+            await self.g.remove_source("test")
+        metric["config"].pop("provider_id")
+        await self.g.remove_source("test")
+        self.assertNotIn("test", self.g.data["metrics"])
+        retired = self.g.data["retired_metrics"]["test"]
+        self.assertEqual(retired["points"], [{"used": 7}])
+        self.assertTrue(retired["acknowledged"])
+        self.assertFalse(retired["config"]["enforce"])
+        self.entries.async_set_disabled_by.assert_not_awaited()
 
+    async def test_slow_provider_does_not_block_other_results_or_local_refresh(self):
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def slow_oracle():
+            started.set()
+            await release.wait()
+
+        self.g.oracle_samples = slow_oracle
+        self.g.ai_samples = AsyncMock()
+        original_evaluate = self.g.evaluate_metrics
+        self.g.evaluate_metrics = AsyncMock(wraps=original_evaluate)
+        task = asyncio.create_task(self.g.tick())
+        try:
+            await asyncio.wait_for(started.wait(), 1)
+            self.g.github_samples.assert_awaited_once()
+            self.g.google_samples.assert_awaited_once()
+            self.g.ai_samples.assert_awaited_once()
+            self.assertEqual(self.g.data["metrics"]["test"]["status"], "ok")
+            before = self.g.evaluate_metrics.await_count
+            await asyncio.wait_for(self.g.tick(), 1)
+            self.assertGreater(self.g.evaluate_metrics.await_count, before)
+            self.g.github_samples.assert_awaited_once()  # no overlapping cloud poll
+        finally:
+            release.set()
+            await task
+
+    async def test_unexpected_provider_error_is_isolated_and_cancellation_propagates(
+        self,
+    ):
+        self.g.entry = types.SimpleNamespace(
+            data={"providers": {"own": {"type": "oracle"}}}
+        )
+        metric = self.g.data["metrics"]["test"]
+        metric["config"]["provider_id"] = "own"
+        self.g.oracle_samples = AsyncMock(side_effect=ValueError("secret response"))
+        self.g.ai_samples = AsyncMock()
+        with self.assertLogs("quota_guard", level="WARNING") as logs:
+            await self.g.tick()
+        self.assertNotIn("secret response", str(logs.output))
+        self.assertNotIn("sample", metric)
+        self.assertEqual(metric["provider_error_code"], "provider_unavailable")
+        self.g.ai_samples.assert_awaited_once()
+        self.g.oracle_samples.side_effect = asyncio.CancelledError()
+        with self.assertRaises(asyncio.CancelledError):
+            await self.g.tick()
+
+    async def test_successful_empty_report_is_not_zero_quota_or_cutoff(self):
         pn = sys.modules["homeassistant.components.persistent_notification"]
         create, dismiss = pn.async_create, pn.async_dismiss
         pn.async_create = Mock()
@@ -170,8 +235,6 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(m["percent"])
 
     async def test_one_final_notice_survives_polls_and_restart(self):
-        from unittest.mock import Mock, patch
-
         from quota_guard.provider_signals import IMOU_QUOTA_KEY, signals_for
 
         self.entry.domain, self.entry.entry_id, self.entry.title = (
@@ -353,8 +416,6 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.g.data["metrics"]["test"]["percent"])
 
     async def test_missing_alert_identifies_service_and_recovery_dismisses(self):
-        from unittest.mock import Mock
-
         pn = sys.modules["homeassistant.components.persistent_notification"]
         create, dismiss = pn.async_create, pn.async_dismiss
         pn.async_create = Mock()

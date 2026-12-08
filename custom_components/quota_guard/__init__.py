@@ -1,6 +1,7 @@
 """Generic, provider-agnostic quota monitoring. Unknown is never safe/zero."""
 
 import asyncio
+import logging
 from datetime import timedelta
 
 import voluptuous as vol
@@ -27,6 +28,7 @@ from .request_counters import RequestCounters
 from .source_config import period_timezone, sensor_sample, usage_url
 
 DOMAIN = "quota_guard"
+_LOGGER = logging.getLogger(__name__)
 SCHEMA = vol.Schema(
     {
         vol.Required("id"): vol.Match(r"^[a-z0-9_]{1,60}$"),
@@ -155,7 +157,10 @@ async def async_setup_entry(hass, entry):
     entry.async_on_unload(
         async_track_time_interval(hass, manager.tick, timedelta(seconds=60))
     )
-    await manager.tick()
+    # Cloud reporting can be slow (especially OCI's first SDK import/query).
+    # Publish local state immediately; never hold HA's bootstrap open for it.
+    await manager.evaluate_metrics()
+    entry.async_create_background_task(hass, manager.tick(), "quota_guard initial poll")
     return True
 
 
@@ -250,6 +255,22 @@ class Guard:
             for id, metric in list(self.data["metrics"].items()):
                 if metric["config"].get("provider_id") == provider_id:
                     self.retire_metric(id)
+            await self.store.async_save(self.data)
+            for listener in tuple(self.listeners):
+                listener()
+
+    async def remove_source(self, source_id):
+        """Disconnect an administrator-added source, retaining its history."""
+        async with self.lock:
+            metric = self.data["metrics"].get(source_id)
+            if (
+                metric is None
+                or metric["config"].get("provider_id")
+                or metric["config"].get("automatic_counter")
+            ):
+                raise vol.Invalid("Select a sensor or manually reported source")
+            self.retire_metric(source_id)
+            metric["acknowledged"] = True
             await self.store.async_save(self.data)
             for listener in tuple(self.listeners):
                 listener()
@@ -535,18 +556,39 @@ class Guard:
 
     async def tick(self, *_, refresh_providers=True):
         """Keep slow provider requests out of the configuration/storage lock."""
+        await self.evaluate_metrics()
         if refresh_providers:
             # Skip overlapping scheduled polls instead of building a request queue.
             if self.poll_lock.locked():
                 return
             async with self.poll_lock:
-                await self.github_samples(dt_util.utcnow())
-                await self.google_samples()
-                await self.oracle_samples()
-                await self.ai_samples()
-                await self.evaluate_metrics()
-        else:
-            await self.evaluate_metrics()
+                await asyncio.gather(
+                    self.poll_provider("github", self.github_samples(dt_util.utcnow())),
+                    self.poll_provider("google", self.google_samples()),
+                    self.poll_provider("oracle", self.oracle_samples()),
+                    self.poll_provider("ai", self.ai_samples()),
+                )
+
+    async def poll_provider(self, kind, poll):
+        """Publish each provider independently, preserving cancellation on unload."""
+        try:
+            await poll
+        except Exception as error:
+            # Exception text may contain credentials or provider response bodies.
+            _LOGGER.warning("%s quota poll failed (%s)", kind, type(error).__name__)
+            async with self.lock:
+                for metric in self.data["metrics"].values():
+                    provider = self.providers.get(
+                        metric["config"].get("provider_id"), {}
+                    )
+                    if provider.get("type") in (AUTOMATIC if kind == "ai" else {kind}):
+                        metric.pop("sample", None)
+                        metric["provider_error"] = (
+                            "Provider quota query failed; retrying"
+                        )
+                        metric["provider_error_code"] = "provider_unavailable"
+                        metric["provider_http_status"] = None
+        await self.evaluate_metrics()
 
     async def refresh_request_counters(self, *_):
         if self.request_counters:
@@ -929,13 +971,7 @@ class Guard:
         ]
         if not accounts:
             return
-        try:
-            results = await self.hass.async_add_executor_job(
-                self.google.fetch, accounts
-            )
-        except Exception:
-            # A malformed saved credential must not prevent local source evaluation.
-            return
+        results = await self.hass.async_add_executor_job(self.google.fetch, accounts)
         for row in results:
             await self.apply_provider_row(row)
 

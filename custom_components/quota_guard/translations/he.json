@@ -194,7 +194,8 @@
           "notifications": "Alert delivery (email, Telegram, WhatsApp)",
           "request_counters": "Automatic HTTP request counters",
           "family": "Family screen time (Microsoft / Google)",
-          "provider_cutoff": "Provider-side cutoff (keys, APIs, spend limits)"
+          "provider_cutoff": "Provider-side cutoff (keys, APIs, spend limits)",
+          "remove_source": "ניתוק חיישן או מקור דיווח ידני"
         }
       },
       "edit": {
@@ -541,6 +542,13 @@
         "description": "Source: {source}\n\nAction: {action}\n\nVerified targets:\n{targets}\n\nIf the critical threshold is already exceeded, the next evaluation can act immediately. Disabling persists across restarts and period resets. Revoked keys cannot be restored. Quota Guard never re-enables resources or removes spending limits.",
         "data": {
           "confirm": "Enable this exact action for these targets"
+        }
+      },
+      "remove_source": {
+        "title": "ניתוק מקור שימוש",
+        "description": "המקור יוסר מהניטור הפעיל והניתוק האוטומטי שלו יכובה. ההיסטוריה תישמר בארכיון. החיישן עצמו לא יימחק ואינטגרציות לא יופעלו מחדש.",
+        "data": {
+          "source_id": "מקור לניתוק"
         }
       }
     },

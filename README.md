@@ -76,6 +76,10 @@ retries and redirects, and are labelled as partial UTC days. They do not reveal
 provider allowances or billable usage. No extra API key is needed for opted-in clients.
 
 See [the opt-in interface, gaps and persistence](docs/usage-and-controls.md#automatic-request-counters).
+
+Administrators maintaining local integrations can review the optional
+[integration-owned companion patches](docs/instrumentation/README.md). These are
+separate local extensions; updates of those integrations can replace them.
 Use **Configure → Warning and critical alerts** to set amounts such as 100 / 200
 requests without a known quota. Automatic cutoff remains off until configured.
 
@@ -281,16 +285,21 @@ automatic cutoff requires a separate explicit configuration.
 
 ## Installation with HACS
 
-Requires Home Assistant **2026.3 or later**. HACS installation is supported as a **custom repository**; inclusion in the default HACS catalog is a separate review process.
+Requires Home Assistant **2026.3 or later**. Cloud Quota Guard is included in the default HACS catalog.
 
 [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=NirBY&repository=ha-cloud-quota-guard&category=integration), or:
 
-1. Open **HACS → menu → Custom repositories**.
-2. Add `https://github.com/NirBY/ha-cloud-quota-guard` with type **Integration**.
-3. Find **Cloud Quota Guard** and download it.
-4. Restart Home Assistant.
-5. Open **Settings → Devices & services → Add integration → Cloud Quota Guard**.
-6. Read the setup description and confirm to start the monitor.
+1. Open **HACS** and search for **Cloud Quota Guard**.
+2. Download it and restart Home Assistant.
+3. Open **Settings → Devices & services → Add integration → Cloud Quota Guard**.
+4. Read the setup description and confirm to start the monitor.
+
+If your HACS catalog has not refreshed yet, use **HACS → menu → Custom repositories**
+and add `https://github.com/NirBY/ha-cloud-quota-guard` with type **Integration**, then
+follow the steps above.
+
+Cloud connections refresh in the background. Slow provider queries do not block
+Home Assistant startup, and local sensors continue updating while a query is pending.
 
 All runtime files, dashboard JavaScript and brand icons are inside `custom_components/quota_guard/`. No separate dashboard repository or external JavaScript CDN is required.
 

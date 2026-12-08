@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.1 — 2026-12-08
+
+- Fix setup failure when slow cloud reporting exceeds Home Assistant's bootstrap
+  deadline. Start polling in an entry-owned background task and publish each
+  provider independently while local sensors continue updating.
+- Isolate unexpected provider failures and retain cancellation on unload.
+- Add **Disconnect sensor or manual source** to remove obsolete sources from
+  active monitoring, disable their cutoff and retain archived history.
+- Update installation instructions following approval into the default HACS catalog.
+- Document optional owner-side opt-in patches for Mashov, Life360 and Xiaomi.
+  Quota Guard does not install patches or access their private clients.
+
 ## 0.11.0 — 2026-11-22
 
 - Address the HACS review by removing all domain-specific/private-client request

@@ -53,6 +53,7 @@ class OptionsFlow(
             menu_options=[
                 "add",
                 "edit",
+                "remove_source",
                 "ai",
                 "family",
                 "tuya",
@@ -256,6 +257,35 @@ class OptionsFlow(
                 {
                     vol.Required("provider_id"): selector.SelectSelector(
                         selector.SelectSelectorConfig(options=providers)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_remove_source(self, user_input=None):
+        manager = self.hass.data["quota_guard"]
+        sources = [
+            {"value": id, "label": metric["config"]["name"]}
+            for id, metric in manager.data["metrics"].items()
+            if not metric["config"].get("provider_id")
+            and not metric["config"].get("automatic_counter")
+        ]
+        if not sources:
+            return self.async_abort(reason="no_metrics")
+        errors = {}
+        if user_input is not None:
+            if user_input.get("source_id") not in {item["value"] for item in sources}:
+                errors["base"] = "invalid_source"
+            else:
+                await manager.remove_source(user_input["source_id"])
+                return self.async_create_entry(title="", data={})
+        return self.async_show_form(
+            step_id="remove_source",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("source_id"): selector.SelectSelector(
+                        selector.SelectSelectorConfig(options=sources)
                     )
                 }
             ),

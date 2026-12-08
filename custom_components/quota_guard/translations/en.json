@@ -194,7 +194,8 @@
           "notifications": "Alert delivery (email, Telegram, WhatsApp)",
           "request_counters": "Automatic HTTP request counters",
           "family": "Family screen time (Microsoft / Google)",
-          "provider_cutoff": "Provider-side cutoff (keys, APIs, spend limits)"
+          "provider_cutoff": "Provider-side cutoff (keys, APIs, spend limits)",
+          "remove_source": "Disconnect sensor or manual source"
         }
       },
       "edit": {
@@ -541,6 +542,13 @@
         "description": "Source: {source}\n\nAction: {action}\n\nVerified targets:\n{targets}\n\nIf the critical threshold is already exceeded, the next evaluation can act immediately. Disabling persists across restarts and period resets. Revoked keys cannot be restored. Quota Guard never re-enables resources or removes spending limits.",
         "data": {
           "confirm": "Enable this exact action for these targets"
+        }
+      },
+      "remove_source": {
+        "title": "Disconnect a usage source",
+        "description": "Remove the selected source from active monitoring and turn off its cutoff. Its history stays in Archived sources. This does not remove the Home Assistant sensor or re-enable an integration.",
+        "data": {
+          "source_id": "Source to disconnect"
         }
       }
     },
