@@ -4,7 +4,29 @@ Quota Guard automatically observes only sessions explicitly offered by
 `entry.runtime_data.quota_guard_sessions`. It does not install these patches,
 inspect another integration's private clients, or read its credentials.
 
-The companion patches here add that interface inside the owning integration.
+## Maintained releases (recommended)
+
+These releases include the interface in the integration itself, so updates from
+the same repository retain support. No local patch is needed.
+
+| Integration | Release | Update repository |
+| --- | --- | --- |
+| Mashov | [v1.8.1](https://github.com/NirBY/ha-mashov/releases/tag/v1.8.1) | `NirBY/ha-mashov` |
+| Life360 | [0.11.1](https://github.com/NirBY/ha-life360/releases/tag/0.11.1) | `NirBY/ha-life360` |
+| Xiaomi Cloud Map Extractor | [v3.0.0-alpha-25](https://github.com/NirBY/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor/releases/tag/v3.0.0-alpha-25) (prerelease) | `NirBY/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor` |
+
+Life360 and Xiaomi are maintained forks. Their upstream proposals are
+[Life360 #112](https://github.com/pnbruckner/ha-life360/pull/112) and
+[Xiaomi #804](https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor/pull/804);
+upstream support is pending. Configure Marketplace/HACS to follow the repository
+in this table, and enable prereleases for Xiaomi. Do not install two repositories
+over the same integration domain. Merely copying code while keeping the old
+update source is not a durable migration. Keep existing integration entries and
+credentials when switching the update source; back up before migration.
+
+## Historical local patches
+
+The patches below were prepared before maintained releases were available.
 They are administrator-applied local extensions, **not upstream support claims**:
 
 | Patch | Prepared against | Ownership boundary |

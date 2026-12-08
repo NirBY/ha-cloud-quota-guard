@@ -65,8 +65,10 @@ Automatic discovery only observes clients an integration explicitly offers throu
 opted-in integration is added later. Quota Guard does not inspect private client
 attributes or attach counters based on an integration's name.
 
-Meitav Tariff Sync 1.0.2 with the documented owned-session interface can opt in.
-Mashov, Life360 and Xiaomi Cloud Map Extractor versions without that interface
+Mashov v1.8.1, the NirBY Life360 0.11.1 fork, and the NirBY Xiaomi Cloud Map
+Extractor v3.0.0-alpha-25 fork include the interface in their maintained releases.
+Meitav Tariff Sync with the documented owned-session interface can also opt in.
+Versions of these integrations without that interface
 are **not automatically counted**. Connect an existing usage sensor or ask the
 integration's author to expose the interface. Earlier counter history is retained,
 but counters pause when the integration does not opt in.
@@ -77,9 +79,9 @@ provider allowances or billable usage. No extra API key is needed for opted-in c
 
 See [the opt-in interface, gaps and persistence](docs/usage-and-controls.md#automatic-request-counters).
 
-Administrators maintaining local integrations can review the optional
-[integration-owned companion patches](docs/instrumentation/README.md). These are
-separate local extensions; updates of those integrations can replace them.
+See [supported releases and update repositories](docs/instrumentation/README.md)
+for durable installation. Historical local patches are documented there too;
+updates from a repository without the interface can replace those patches.
 Use **Configure → Warning and critical alerts** to set amounts such as 100 / 200
 requests without a known quota. Automatic cutoff remains off until configured.
 

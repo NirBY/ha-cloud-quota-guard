@@ -12,6 +12,9 @@ The same path handles a first installation, new integrations and reloaded client
 | Integration | Automatic source |
 | --- | --- |
 | Meitav Tariff Sync | The owned-session interface in the documented 1.0.2 companion update |
+| Mashov v1.8.1 | Owned client session, included in `NirBY/ha-mashov` |
+| Life360 0.11.1 (NirBY fork) | Owned account sessions, included in `NirBY/ha-life360` |
+| Xiaomi v3.0.0-alpha-25 (NirBY fork, prerelease) | Owned factory sessions, included in the [maintained release](instrumentation/README.md#maintained-releases-recommended) |
 | Any integration explicitly offering the interface | Its advertised owned aiohttp sessions only |
 | Mashov, Life360, Xiaomi Cloud Map Extractor, and others without the interface | No automatic counter; connect an existing usage sensor or request upstream opt-in support |
 
