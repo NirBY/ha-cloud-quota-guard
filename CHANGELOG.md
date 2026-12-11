@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.2 — 2026-12-11
+
+- Keep missing or stale measurement diagnostics on the dashboard without sending
+  notifications by default. Intermittent provider failures no longer create
+  repeated messages through persistent-notification forwarding automations.
+- Add **Alert delivery → Missing or stale data notifications** to opt in or turn
+  these notifications off. Turning them off clears existing missing-data notices
+  and persists across restarts and updates.
+- Preserve warning, critical and cutoff notifications independently of this setting.
+- Distinguish GitHub timeouts and connectivity failures from rejected credentials.
+
 ## 0.11.1 — 2026-12-08
 
 - Fix setup failure when slow cloud reporting exceeds Home Assistant's bootstrap

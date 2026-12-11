@@ -114,6 +114,22 @@ class IsolationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(accounts[0]["service_account_info"], credential)
         self.assertEqual(accounts[0]["services"], ["google"])
         self.entries.async_entries.assert_not_called()
+
+    async def test_github_timeout_is_not_reported_as_invalid_credentials(self):
+        self.g.entry = own_entry(
+            {"own": {"type": "github", "name": "Own", "access_token": "own-secret"}}
+        )
+        request = AsyncMock()
+        request.__aenter__.side_effect = TimeoutError("own-secret")
+        session = Mock()
+        session.get.return_value = request
+        with patch.object(guard, "async_get_clientsession", return_value=session):
+            await self.g.github_samples(dt.utcnow())
+        metric = self.g.data["metrics"]["qg_github_own"]
+        self.assertEqual(metric["provider_error_code"], "provider_timeout")
+        self.assertIn("timed out", metric["provider_error"])
+        self.assertNotIn("sample", metric)
+        self.assertNotIn("own-secret", json.dumps(self.g.snapshot()))
         self.assertNotIn("own-secret", json.dumps(self.g.snapshot()))
 
     async def test_cutoff_requires_explicit_configure_and_poll_preserves_it(self):

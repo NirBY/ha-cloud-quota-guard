@@ -567,8 +567,13 @@ Non-finite/negative values, invalid limits, missing periods, stale/future timest
 ## Notifications and enforcement
 
 - `quota_guard.configure` and `quota_guard.report` require administrator access.
-- Home Assistant persistent notifications identify the affected metric. Missing-data notifications clear when valid measurements return.
-- An unchanged missing-data alert is created once, not on every poll. Its latch
+- Warning, critical and cutoff notifications identify the affected metric.
+- Missing or stale data stays visible on the dashboard without notifications by
+  default. To opt in, open **Configure → Alert delivery → Missing or stale data
+  notifications**. Turning the setting off dismisses existing missing-data notices
+  and persists across restarts and updates; it does not disable quota alerts or
+  monitoring. Forwarding automations can still deliver genuine quota notifications.
+- When enabled, an unchanged missing-data alert is created once, not on every poll. Its latch
   survives restarts and resets on recovery, so forwarding persistent notifications
   to Telegram does not generate a message every minute for the same condition.
 - Event `quota_guard_event` carries `id`, `kind`, `threshold`, `detected_at`, `source_at`, `period` and `message`. Route this event to your preferred notification service with an automation; no personal mobile destination is hardcoded.

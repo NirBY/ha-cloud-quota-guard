@@ -472,11 +472,12 @@
       },
       "notifications": {
         "title": "Alert delivery",
-        "description": "Home Assistant persistent notifications are always enabled. Add optional delivery through an existing email, Telegram, GreenAPI / WhatsApp or other notify service. External delivery is off by default.",
+        "description": "Warning, critical and cutoff notifications remain enabled. Missing or stale data notifications are off by default; those problems remain visible on the dashboard. Add optional delivery through an existing email, Telegram, GreenAPI / WhatsApp or other notify service. External delivery is off by default.",
         "menu_options": {
           "notification_add": "Add a notification destination",
           "notification_edit": "Edit a notification destination",
-          "notification_remove": "Remove a notification destination"
+          "notification_remove": "Remove a notification destination",
+          "data_notifications": "Missing or stale data notifications"
         }
       },
       "notification_add": {
@@ -549,6 +550,13 @@
         "description": "Remove the selected source from active monitoring and turn off its cutoff. Its history stays in Archived sources. This does not remove the Home Assistant sensor or re-enable an integration.",
         "data": {
           "source_id": "Source to disconnect"
+        }
+      },
+      "data_notifications": {
+        "title": "Missing or stale data notifications",
+        "description": "Off by default. Keep provider connection errors and missing measurements on the dashboard without creating notifications. Enable only if you want these notices too; Home Assistant forwarding automations may send them to Telegram or WhatsApp. Warning, critical and cutoff alerts remain enabled regardless of this setting. Turning this off clears existing missing-data notifications.",
+        "data": {
+          "enabled": "Notify when a measurement is missing or stale"
         }
       }
     },

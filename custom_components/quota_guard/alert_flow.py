@@ -16,10 +16,28 @@ class AlertFlow:
         return self.async_show_menu(
             step_id="notifications",
             menu_options=[
+                "data_notifications",
                 "notification_add",
                 "notification_edit",
                 "notification_remove",
             ],
+        )
+
+    async def async_step_data_notifications(self, user_input=None):
+        manager = self.hass.data["quota_guard"]
+        if user_input is not None:
+            await manager.set_data_notifications(user_input["enabled"])
+            return self.async_create_entry(title="", data={})
+        return self.async_show_form(
+            step_id="data_notifications",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        "enabled",
+                        default=manager.data.get("notify_data_unavailable", False),
+                    ): bool,
+                }
+            ),
         )
 
     async def async_step_notification_add(self, user_input=None):

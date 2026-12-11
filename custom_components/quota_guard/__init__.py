@@ -677,7 +677,9 @@ class Guard:
                         m["status"] = "no_activity_reported"
                         self.clear_data_alert(id, m)
                         continue
-                    if self.provider_alerts_paused(cfg):
+                    if not self.data.get(
+                        "notify_data_unavailable", False
+                    ) or self.provider_alerts_paused(cfg):
                         self.clear_data_alert(id, m)
                         continue
                     message_key = "{name}: measurement is missing or stale; protection cannot be verified"
@@ -875,8 +877,17 @@ class Guard:
             for listener in self.listeners:
                 listener()
 
+    async def set_data_notifications(self, enabled):
+        """Persist the missing-data preference without disabling quota monitoring."""
+        async with self.lock:
+            self.data["notify_data_unavailable"] = enabled
+            if not enabled:
+                for id, metric in self.data["metrics"].items():
+                    self.clear_data_alert(id, metric)
+            await self.store.async_save(self.data)
+
     def clear_data_alert(self, id, metric):
-        """Clear the persisted latch only on recovery; also dismiss pre-upgrade alerts."""
+        """Dismiss missing-data alerts on recovery or when their delivery is off."""
         persistent_notification.async_dismiss(
             self.hass, f"quota_guard_{id}_data_unavailable"
         )
@@ -951,16 +962,23 @@ class Guard:
                 row["provider_error_code"] = None
                 row["provider_http_status"] = None
             except Exception as error:
-                row["provider_error"] = (
-                    "Provider unavailable; check Quota Guard credentials"
-                )
                 status = getattr(error, "status", None)
                 row["provider_http_status"] = status
+                row["provider_error"] = {
+                    401: "GitHub rejected Quota Guard's credentials",
+                    403: "GitHub denied access to quota data",
+                    429: "GitHub is limiting quota requests; monitoring will retry",
+                }.get(status, "GitHub quota query failed; check connectivity and retry")
                 row["provider_error_code"] = {
                     401: "authentication_failed",
                     403: "permission_denied",
                     429: "rate_limited",
                 }.get(status, "provider_unavailable")
+                if isinstance(error, TimeoutError):
+                    row["provider_error"] = (
+                        "GitHub quota request timed out; monitoring will retry"
+                    )
+                    row["provider_error_code"] = "provider_timeout"
             await self.apply_provider_row(row)
 
     async def google_samples(self):
@@ -1111,6 +1129,10 @@ class Guard:
         # Persist the threshold latch before sending notifications or changing targets.
         await self.store.async_save(self.data)
         config = self.data["metrics"].get(id, {}).get("config", {})
+        if kind == "data_unavailable" and not self.data.get(
+            "notify_data_unavailable", False
+        ):
+            return
         if kind not in (
             "provider_quota_exhausted",
             "threshold",

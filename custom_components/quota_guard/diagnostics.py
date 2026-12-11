@@ -63,6 +63,10 @@ def metric_issues(metric, states, entries, now):
     if provider_error:
         code = metric.get("provider_error_code", "provider_unavailable")
         messages = {
+            "provider_timeout": (
+                "The provider quota query timed out.",
+                "Check connectivity and provider availability. Monitoring will retry automatically.",
+            ),
             "authentication_failed": (
                 "The provider rejected Quota Guard's credentials.",
                 "Replace this connection's credentials in Quota Guard settings.",
@@ -80,7 +84,7 @@ def metric_issues(metric, states, entries, now):
             code,
             (
                 "The provider quota query failed.",
-                "Check the provider connection and Quota Guard credentials, then refresh.",
+                "Check connectivity and provider availability, then refresh. Credentials are only known to be invalid when the provider rejects them.",
             ),
         )
         result.append(

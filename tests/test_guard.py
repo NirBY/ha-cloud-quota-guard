@@ -136,6 +136,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             await self.g.tick()
 
     async def test_successful_empty_report_is_not_zero_quota_or_cutoff(self):
+        self.g.data["notify_data_unavailable"] = True
         pn = sys.modules["homeassistant.components.persistent_notification"]
         create, dismiss = pn.async_create, pn.async_dismiss
         pn.async_create = Mock()
@@ -416,6 +417,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.g.data["metrics"]["test"]["percent"])
 
     async def test_missing_alert_identifies_service_and_recovery_dismisses(self):
+        self.g.data["notify_data_unavailable"] = True
         pn = sys.modules["homeassistant.components.persistent_notification"]
         create, dismiss = pn.async_create, pn.async_dismiss
         pn.async_create = Mock()
