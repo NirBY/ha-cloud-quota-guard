@@ -95,12 +95,14 @@ class RequestCounters:
             if advertised is None and not self._known_counter(entry.entry_id):
                 continue
             state = "waiting_for_client"
-            if advertised is None:
-                state = "not_opted_in"
-            elif not enabled:
+            # Home Assistant clears runtime_data when setup fails or an entry
+            # unloads. Only a loaded entry can indicate a withdrawn opt-in.
+            if not enabled:
                 state = "off"
             elif entry.disabled_by or entry.state.value != "loaded":
                 state = "integration_not_loaded"
+            elif advertised is None:
+                state = "not_opted_in"
             else:
                 try:
                     sessions = {

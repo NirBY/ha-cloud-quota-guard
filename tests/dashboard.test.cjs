@@ -25,6 +25,13 @@ test('paused counters keep history without claiming zero or a verified quota',()
  assert.match(card.tile(m),/Request counter paused/);assert.doesNotMatch(card.tile(m),/% used|Quota limit not verified|>0</);
 });
 
+test('failed setup explains recovery without asking for a new opt-in',()=>{
+ const card=new Card(),m={type:'metric',key:'failed',config:{id:'failed',name:'Demo'},status:'counter_unavailable',counter:{state:'integration_not_loaded'}};
+ assert.match(card.tile(m),/Integration is not loaded/);
+ assert.match(card.detail(m),/Counting resumes automatically/);
+ assert.doesNotMatch(card.tile(m),/opt-in required|>0</);
+});
+
 test('custom percentages drive status, chart markers, labels and form validation',()=>{
  const card=new Card(),now=new Date().toISOString();
  const m={type:'metric',key:'oracle',provider_kind:'oracle',config:{id:'qg_oracle_test',name:'Oracle Free Tier',kind:'free_allowance',unit:'OCPU hours',max_age:1800,warning_percent:60,cutoff_percent:75,enforce:true},status:'cutoff',cutoff_authorized:true,percent:80,sample:{used:80,limit:100,timestamp:now,period:'month'},points:[{at:now,source_at:now,percent:80,used:80,period:'month'}]};

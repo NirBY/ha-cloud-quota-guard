@@ -383,5 +383,7 @@
   "Open Quota Guard settings, choose Tuya usage, then connect a sensor or enter a console reading. The Tuya integration itself was not disabled.": "פתחו את הגדרות Quota Guard, בחרו שימוש Tuya וחברו חיישן או הזינו קריאה ממסוף הספק. אינטגרציית Tuya עצמה לא הושבתה.",
   "AI, Tuya and IMOU setup": "הגדרת AI, Tuya ו־IMOU",
   "Set up IMOU usage": "הגדרת שימוש IMOU",
-  "Manual reading": "קריאה ידנית"
+  "Manual reading": "קריאה ידנית",
+  "Integration is not loaded": "האינטגרציה לא נטענה",
+  "Check the integration in Home Assistant for setup errors or a disabled entry. Counting resumes automatically when its client is available. Previous counts are saved.": "בדקו ב־Home Assistant אם האינטגרציה מושבתת או שיש שגיאת הגדרה. הספירה תתחדש אוטומטית כשהחיבור יהיה זמין. הספירות הקודמות נשמרו."
 }

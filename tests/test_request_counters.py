@@ -177,6 +177,28 @@ class RequestCounterTests(unittest.IsolatedAsyncioTestCase):
         await self.get("/ok")
         self.assertEqual(self.used(), 1)
 
+    async def test_failed_setup_retains_count_and_resumes_on_recovery(self):
+        self.counters.refresh([self.entry])
+        await self.get("/ok")
+        runtime = self.entry.runtime_data
+        self.entry.runtime_data = None
+        for status in ("setup_error", "setup_retry", "not_loaded"):
+            self.entry.state.value = status
+            self.counters.refresh([self.entry])
+            row = list(self.counters.rows())[0]
+            self.assertEqual(row["counter"]["state"], "integration_not_loaded")
+            self.assertNotIn("sample", row)
+            self.assertEqual(self.session.trace_configs, [])
+        self.data["automatic_request_counters"] = False
+        self.counters.refresh([self.entry])
+        self.assertEqual(list(self.counters.rows())[0]["counter"]["state"], "off")
+        self.data["automatic_request_counters"] = True
+        self.entry.state.value = "loaded"
+        self.entry.runtime_data = runtime
+        self.counters.refresh([self.entry])
+        await self.get("/ok")
+        self.assertEqual(self.used(), 2)
+
     async def test_withdrawing_opt_in_detaches_and_preserves_history(self):
         self.counters.refresh([self.entry])
         await self.get("/ok")

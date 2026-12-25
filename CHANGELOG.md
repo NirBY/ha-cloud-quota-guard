@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.3 — 2026-12-25
+
+- Show when an integration has failed to load or is disabled, even if Home
+  Assistant has cleared its HTTP client. Previously this could prompt users
+  to enable an already supported counter. Preserve history and resume counting
+  when the integration recovers. Missing-data notification preferences are unchanged.
+
 ## 0.11.2 — 2026-12-11
 
 - Keep missing or stale measurement diagnostics on the dashboard without sending
